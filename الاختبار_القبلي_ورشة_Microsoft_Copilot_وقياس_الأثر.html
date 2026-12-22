@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الاختبار القبلي | التأسيس وهندسة الأوامر وتوظيف وكلاء Microsoft Copilot وقياس الأثر</title>
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'Tajawal', 'sans-serif'],
+            tajawal: ['Tajawal', 'Cairo', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              deep: '#0b1530',
+              card: '#11224d',
+              soft: '#162b5f',
+            },
+            royal: {
+              600: '#6d28d9',
+              500: '#7c3aed',
+              400: '#a78bfa',
+            },
+            cyanx: {
+              500: '#06b6d4',
+              400: '#22d3ee',
+              teal: '#14b8a6',
+            },
+            goldx: {
+              500: '#eab308',
+              400: '#facc15',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      background-color: #0b1530;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(124, 58, 237, 0.28) 0%, transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(6, 182, 212, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(17, 34, 77, 0.6) 0%, transparent 70%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4, .font-cairo {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+
+    .glass-panel {
+      background: rgba(17, 34, 77, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .option-card {
+      transition: all 0.22s ease;
+    }
+    .option-card:not(:disabled):hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.65);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .fade-slide {
+      animation: fadeSlide 0.35s ease-out forwards;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* تنسيق التوسيع البديل لوضع ملء الشاشة */
+    body.expanded-fullscreen #app-container {
+      max-width: 100% !important;
+    }
+
+    /* تنسيقات الطباعة وحفظ PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0b1530 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .glass-panel {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0b1530 !important;
+      }
+      .print-dark {
+        color: #0b1530 !important;
+      }
+      .print-muted {
+        color: #475569 !important;
+      }
+      .review-item {
+        break-inside: avoid;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0b1530 !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- إشعار Toast عائم -->
+  <div id="toast" class="fixed bottom-6 left-6 z-50 hidden transition-all duration-300 opacity-0 translate-y-3 no-print">
+    <div class="bg-slate-950/95 text-white px-5 py-3 rounded-2xl shadow-2xl border border-cyan-400/50 flex items-center gap-3 text-sm font-bold">
+      <span class="w-6 h-6 rounded-full bg-teal-500/20 text-teal-400 flex items-center justify-center">✓</span>
+      <span id="toast-msg">تم النسخ بنجاح</span>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي الثابت -->
+  <header class="sticky top-0 z-40 bg-[#0b1530]/90 backdrop-blur-md border-b border-white/10 no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 via-purple-600 to-cyan-500 flex items-center justify-center font-cairo font-black text-white shadow-lg shrink-0">
+          ن
+        </div>
+        <div class="truncate">
+          <div class="text-[11px] font-bold text-cyan-300 truncate">الاختبار القبلي التفاعلي</div>
+          <div class="text-xs sm:text-sm font-cairo font-extrabold text-white truncate">ورشة Microsoft Copilot وقياس الأثر</div>
+        </div>
+      </div>
+
+      <!-- زر ملء الشاشة -->
+      <button
+        type="button"
+        id="fullscreen-btn"
+        onclick="toggleFullscreen()"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-bold text-white transition shrink-0 cursor-pointer"
+        title="تبديل وضع ملء الشاشة (أو اضغط F11)"
+      >
+        <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span id="fullscreen-label">ملء الشاشة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main id="app-container" class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col justify-center">
+
+    <!-- ==================== 1. شاشة البداية ==================== -->
+    <section id="start-screen" class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl fade-slide space-y-7">
+      <!-- شارات علوية -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-600/30 border border-violet-400/40 text-violet-100 text-xs sm:text-sm font-extrabold">
+          <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+          الاختبار القبلي (10 أسئلة) • لا يقيمك، بل يقيس أثر الورشة
+        </span>
+        <span class="px-3.5 py-1.5 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-bold">
+          بيئة التعليم الرقمي
+        </span>
+      </div>
+
+      <!-- عنوان الورشة والمقدمة -->
+      <div class="space-y-4 text-center sm:text-right">
+        <h1 class="text-2xl sm:text-4xl font-cairo font-black leading-snug text-white">
+          التأسيس وهندسة الأوامر وتوظيف وكلاء
+          <span class="text-transparent bg-clip-text bg-gradient-to-l from-cyan-300 via-teal-300 to-violet-300 block mt-1">
+            Microsoft Copilot وقياس الأثر
+          </span>
+        </h1>
+
+        <div class="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-yellow-400/30">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 text-slate-950 font-cairo font-black flex items-center justify-center text-sm shadow">أ</span>
+          <div class="text-right">
+            <div class="text-[11px] text-yellow-300 font-bold">إعداد وتقديم</div>
+            <div class="text-sm sm:text-base font-cairo font-extrabold text-white">الأستاذة ندى العتيق</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- تفاصيل الورشة -->
+      <div class="grid sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+        <div class="p-4 rounded-2xl bg-[#0b1530]/60 border border-white/10 flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-violet-600/25 text-violet-300 flex items-center justify-center text-lg shrink-0">📅</span>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">اليوم والتاريخ</div>
+            <div class="font-extrabold text-white">الأربعاء 23 ديسمبر</div>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0b1530]/60 border border-white/10 flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-lg shrink-0">⏰</span>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">الوقت</div>
+            <div class="font-extrabold text-white">من 11:15 ص إلى 12:15 م</div>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0b1530]/60 border border-white/10 flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center text-lg shrink-0">📍</span>
+          <div>
+            <div class="text-[11px] text-slate-400 font-bold">المكان</div>
+            <div class="font-extrabold text-white">مصادر التعلم – الدور الأرضي</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- إدخال اسم المتدربة + زر البدء -->
+      <div class="pt-2 space-y-4">
+        <div>
+          <label for="trainee-name" class="block text-xs sm:text-sm font-bold text-cyan-200 mb-2">
+            اسم المتدربة (يظهر في شاشة النتائج وملخص الطباعة):
+          </label>
+          <input
+            type="text"
+            id="trainee-name"
+            placeholder="اكتبي اسمكِ الكريم هنا..."
+            class="w-full rounded-2xl bg-[#0b1530]/80 border border-white/20 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30 px-4 py-3.5 text-white placeholder-slate-400 font-bold text-sm sm:text-base outline-none transition"
+          />
+          <p id="name-error" class="hidden text-xs text-rose-300 font-bold mt-1.5">يرجى إدخال اسمكِ الكريم لبدء الاختبار القبلي.</p>
+        </div>
+
+        <button
+          type="button"
+          onclick="startQuiz()"
+          class="w-full py-4 rounded-2xl bg-gradient-to-l from-cyan-500 via-teal-500 to-violet-600 hover:from-cyan-400 hover:via-teal-400 hover:to-violet-500 text-white font-cairo font-black text-base sm:text-lg shadow-xl shadow-violet-950/50 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>ابدئي الاختبار القبلي</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. شاشة الأسئلة ==================== -->
+    <section id="quiz-screen" class="hidden glass-panel rounded-3xl p-6 sm:p-9 shadow-2xl fade-slide space-y-6">
+      <!-- شريط التقدم والعداد -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span id="question-counter" class="px-3.5 py-1 rounded-full bg-violet-600/40 border border-violet-400/40 text-violet-100 font-extrabold">
+            السؤال 1 من 10
+          </span>
+          <span id="live-name-badge" class="text-cyan-200 font-bold">المتدربة: —</span>
+        </div>
+        <div class="w-full h-2.5 bg-[#0b1530] rounded-full overflow-hidden p-0.5 border border-white/10">
+          <div id="quiz-progress-bar" class="h-full rounded-full bg-gradient-to-l from-yellow-400 via-teal-400 to-violet-500 transition-all duration-500" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <!-- نص السؤال -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-[#0b1530]/60 border border-white/10">
+        <h2 id="question-text" class="text-lg sm:text-2xl font-cairo font-extrabold text-white leading-relaxed">
+          نص السؤال يظهر هنا...
+        </h2>
+      </div>
+
+      <!-- قائمة الخيارات -->
+      <div id="options-container" class="space-y-3">
+        <!-- يُولّد عبر JavaScript -->
+      </div>
+
+      <!-- مربع التغذية الراجعة الفورية -->
+      <div id="feedback-box" class="hidden rounded-2xl p-4 sm:p-5 border text-sm leading-relaxed space-y-1 fade-slide">
+        <div id="feedback-title" class="font-cairo font-extrabold text-base"></div>
+        <p id="feedback-text" class="text-slate-100/95"></p>
+      </div>
+
+      <!-- أزرار اعتماد الإجابة والتالي -->
+      <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs text-slate-400 font-medium">اختاري إجابة واحدة ثم اضغطي «اعتماد الإجابة»</span>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            id="confirm-btn"
+            onclick="confirmAnswer()"
+            disabled
+            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-l from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-cairo font-extrabold text-sm sm:text-base shadow-lg transition cursor-pointer"
+          >
+            اعتماد الإجابة
+          </button>
+
+          <button
+            type="button"
+            id="next-btn"
+            onclick="nextQuestion()"
+            class="hidden w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-l from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-950 font-cairo font-black text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span id="next-btn-text">السؤال التالي</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. شاشة النتائج النهائية ==================== -->
+    <section id="results-screen" class="hidden glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl fade-slide space-y-8">
+      <!-- ترويسة النتيجة -->
+      <div class="text-center space-y-3 border-b border-white/10 pb-6">
+        <span class="inline-block px-4 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-extrabold">
+          اكتمل الاختبار القبلي بنجاح
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-cairo font-black text-white print-dark">
+          نتيجة المتدربة: <span id="result-name" class="text-cyan-300 print-dark">—</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 print-muted">
+          التأسيس وهندسة الأوامر وتوظيف وكلاء Microsoft Copilot وقياس الأثر • الأربعاء 23 ديسمبر
+        </p>
+      </div>
+
+      <!-- بطاقات الدرجة والنسبة -->
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="p-6 rounded-2xl bg-[#0b1530]/75 border border-cyan-400/30 text-center space-y-1 review-item">
+          <div class="text-xs text-cyan-300 font-bold print-muted">الدرجة المحققة</div>
+          <div id="result-score" class="text-4xl sm:text-5xl font-cairo font-black text-white print-dark">0 / 10</div>
+        </div>
+        <div class="p-6 rounded-2xl bg-[#0b1530]/75 border border-violet-400/30 text-center space-y-1 review-item">
+          <div class="text-xs text-violet-300 font-bold print-muted">النسبة المئوية</div>
+          <div id="result-percent" class="text-4xl sm:text-5xl font-cairo font-black text-yellow-400 print-dark">0%</div>
+        </div>
+      </div>
+
+      <!-- الرسالة التحفيزية وحالة الإرسال -->
+      <div class="p-5 rounded-2xl bg-gradient-to-l from-violet-900/50 to-teal-900/40 border border-white/15 text-center space-y-1.5 review-item">
+        <div id="result-motivation-title" class="font-cairo font-extrabold text-lg text-yellow-300 print-dark">
+          نقطة انطلاق رائعة!
+        </div>
+        <p id="result-motivation-text" class="text-xs sm:text-sm text-slate-100 print-muted leading-relaxed">
+          هذه النتيجة هي مرجع للقياس القبلي قبل بدء الورشة التدريبية ولا تُعد تقييماً لأدائك؛ سنعود للمقارنة بعد الورشة لقياس أثر التعلم.
+        </p>
+        <p id="sheet-sync-status" class="no-print text-xs text-cyan-300 pt-1 font-bold"></p>
+      </div>
+
+      <!-- أزرار الإجراءات -->
+      <div class="flex flex-wrap items-center justify-center gap-3 no-print">
+        <button type="button" onclick="copySummary()" class="px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-cairo font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2 cursor-pointer">
+          <span>نسخ ملخص النتيجة</span>
+          <span>📋</span>
+        </button>
+        <button type="button" onclick="window.print()" class="px-5 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-cairo font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2 cursor-pointer">
+          <span>طباعة / حفظ PDF</span>
+          <span>🖨️</span>
+        </button>
+        <button type="button" onclick="restartQuiz()" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-cairo font-extrabold text-xs sm:text-sm transition flex items-center gap-2 cursor-pointer">
+          <span>إعادة الاختبار</span>
+          <span>🔄</span>
+        </button>
+      </div>
+
+      <!-- ملخص مراجعة جميع الأسئلة العشرة -->
+      <div class="space-y-4 pt-2">
+        <h3 class="text-lg sm:text-xl font-cairo font-extrabold text-white print-dark border-r-4 border-teal-400 pr-3">
+          ملخص مراجعة جميع الأسئلة العشرة وإجاباتها الصحيحة
+        </h3>
+        <div id="review-list" class="space-y-3">
+          <!-- يُولّد عبر JavaScript -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- التذييل الثابت -->
+  <footer class="py-5 px-4 text-center border-t border-white/10 bg-[#0b1530]/80 text-xs sm:text-sm text-slate-300">
+    <span class="text-yellow-300 font-bold">إعداد وتقديم:</span>
+    <span class="font-cairo font-extrabold text-white">الأستاذة ندى العتيق</span>
+  </footer>
+
+  <!-- السكربت التفاعلي -->
+  <script>
+    // =========================================================================
+    // 1. رابط Google Sheets (اتركيه فارغاً أو ضعي رابط Apps Script /exec هنا)
+    // =========================================================================
+    const GOOGLE_SHEET_URL = "";
+
+    // =========================================================================
+    // 2. بنك الأسئلة العشرة الحرفية بتوزيع متوازن للإجابات الصحيحة
+    // التوزيع: 1:ب، 2:ج، 3:د، 4:ب، 5:ج، 6:أ، 7:د، 8:ب، 9:ج، 10:د
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        q: "1. ما المقصود برمز «الدرع» الظاهر بجانب الحساب في واجهة Microsoft Copilot Chat؟",
+        options: [
+          "علامة تدل على أن الحساب يتطلب ترقية مدفوعة لإرسال الرسائل.",
+          "مؤشر حماية البيانات المؤسسية للحساب التعليمي المؤهل.",
+          "تنبيه بأن الاتصال بالإنترنت غير آمن ويحتاج إعادة تشغيل.",
+          "رمز خاص بحظر استخدام أدوات الذكاء الاصطناعي داخل المدرسة."
+        ],
+        correct: 1,
+        feedback: "رمز الدرع يؤكد تفعيل حماية البيانات المؤسسية (Enterprise Data Protection) بحيث تبقى محادثات الحساب التعليمي محمية ولا تُستخدم لتدريب النماذج العامة."
+      },
+      {
+        q: "2. ما العناصر الأربعة الأساسية للمطالبة (الأمر النصي) الجيدة في Copilot؟",
+        options: [
+          "العنوان، التاريخ، التوقيع، اسم المدرسة.",
+          "نوع الخط، لون الخلفية، حجم الشاشة، سرعة الإنترنت.",
+          "الهدف، السياق، المصدر، توقعات المخرج.",
+          "الاختصار، الغموض، حذف التفاصيل، الاعتماد على التخمين."
+        ],
+        correct: 2,
+        feedback: "اكتمال الأركان الأربعة (الهدف، السياق، المصدر، توقعات المخرج) يضمن حصول المعلم على مخرجات تعليمية دقيقة ومرتبطة مباشرة بالدرس."
+      },
+      {
+        q: "3. ما الغرض الأساسي من توظيف «أحداث جانييه التسعة» في تخطيط الدرس؟",
+        options: [
+          "زيادة عدد الواجبات المنزلية دون ربطها بأهداف الدرس.",
+          "الاكتفاء بالإلقاء المباشر وتقليل مشاركة المتعلمين.",
+          "إلغاء التقويم الختامي والاكتفاء بالتقييم الشفهي.",
+          "تنظيم تسلسل الأنشطة من جذب الانتباه إلى تقويم الأداء ونقل أثر التعلم."
+        ],
+        correct: 3,
+        feedback: "أحداث جانييه التسعة تقدم خارطة طريق معرفية متدرجة تنقل الطالب بسلاسة من التهيئة وجذب الانتباه إلى الممارسة والتقويم ونقل أثر التعلم."
+      },
+      {
+        q: "4. أي من التالي يمثل الترتيب الصحيح لمراحل روتين PRIME الاستقصائي؟",
+        options: [
+          "مناقشة ← اختبار ← حفظ ← استكشاف.",
+          "استكشاف ← تفسير ← تأمل ← مناقشة.",
+          "تفسير ← نسخ الإجابة ← إنهاء الدرس ← استكشاف.",
+          "تأمل ← تجاهل الأسئلة ← مناقشة ← تفسير."
+        ],
+        correct: 1,
+        feedback: "يدعم روتين PRIME التفكير النشط والعميق وفق التسلسل المنطقي: استكشاف الظاهرة، ثم تفسيرها، فالتأمل الذاتي، ثم المناقشة العلمية."
+      },
+      {
+        q: "5. ما الوظيفة الأساسية لأداة Prompt Coach في Microsoft Copilot؟",
+        options: [
+          "تصحيح أوراق الاختبار الورقية تلقائياً عبر الكاميرا.",
+          "إرسال رسائل الغياب والتأخر لأولياء الأمور.",
+          "تحليل الأوامر النصية وتحسين وضوحها مع تفسير التعديلات المقترحة.",
+          "تصميم الجداول المدرسية وإدارة الحصص اليومية."
+        ],
+        correct: 2,
+        feedback: "أداة Prompt Coach تعمل كمدرب لصياغة الأوامر؛ حيث تساعد المعلم على نقد مطالبته وتحسينها وإضافة العناصر الناقصة قبل تشغيلها."
+      },
+      {
+        q: "6. ما الميزة الأبرز لأداة «دفتر الدرس الذكي» (Notebooks) مقارنة بالدردشة العامة؟",
+        options: [
+          "حصر إجابات الذكاء الاصطناعي في مصادر الدرس المرفقة مما يقلل ابتعاد المخرج عن المنهج.",
+          "جلب معلومات عشوائية من المنتديات العامة دون توثيق.",
+          "السماح برفع أسماء الطلاب وسجلاتهم الشخصية علناً.",
+          "حذف جميع النصوص المرجعية بعد أول سؤال."
+        ],
+        correct: 0,
+        feedback: "ميزة Notebooks الأساسية هي التقييد بالمصدر المرفق (مثل كتاب الطالب أو عرض الدرس)، مما يرفع الدقة العلمية ويقلل الهلوسة."
+      },
+      {
+        q: "7. متى يُفضّل استخدام أداة Study and Learn (الدراسة والتعلم)؟",
+        options: [
+          "عند كتابة خطابات إدارية خارجية لا تتعلق بالتعلم.",
+          "عند حساب رواتب الموظفين والميزانيات المدرسية.",
+          "عند تعطيل خاصية الأسئلة والتغذية الراجعة نهائياً.",
+          "عند توليد بطاقات مراجعة وأسئلة تدريب متدرجة للطلاب قبل الاختبار أو بعد الدرس."
+        ],
+        correct: 3,
+        feedback: "صُممت أداة Study and Learn لدعم التعلم الذاتي والنشط عبر بطاقات المراجعة، والأسئلة التفاعلية المتدرجة، والتوجيه خطوة بخطوة."
+      },
+      {
+        q: "8. ما الإجراء الصحيح عند استخدام بيانات الطلبة داخل أدوات الذكاء الاصطناعي؟",
+        options: [
+          "رفع ملف الأسماء وأرقام الهويات الوطنية كما هو لتحليل أدق.",
+          "استخدام بيانات افتراضية أو مجمعة مجهولة الهوية دون رفع أسماء الطلبة أو أرقامهم.",
+          "مشاركة درجات كل طالب مع اسمه في محادثات عامة.",
+          "الاستغناء عن مراجعة المعلم للبيانات أو خصوصيتها."
+        ],
+        correct: 1,
+        feedback: "حماية خصوصية المتعلمين ركيزة أخلاقية أساسية؛ لذلك نزيل أي بيانات شخصية ونكتفي بالنسب المجمعة أو البيانات الافتراضية."
+      },
+      {
+        q: "9. عند بناء وكيل تعليمي مخصص في Copilot Studio، لماذا نحذف أداة Work IQ والبحث العام في الويب؟",
+        options: [
+          "لزيادة حجم الشاشة وتغيير ألوان الأزرار فقط.",
+          "لإبطاء استجابة الوكيل ومنعه من الإجابة.",
+          "لحماية خصوصية بيانات الحساب وضمان اعتماد الوكيل على المصادر التعليمية المعتمدة فقط.",
+          "لأن البحث العام في الويب يغلق برنامج PowerPoint."
+        ],
+        correct: 2,
+        feedback: "حذف Work IQ يمنع الوصول إلى البريد والملفات الخاصة داخل الحساب، وإيقاف البحث العام يضمن التزام الوكيل بالمصادر التعليمية المعتمدة."
+      },
+      {
+        q: "10. ما الهدف من حساب «مكسب التعلم المعياري» بعد الاختبار البعدي؟",
+        options: [
+          "معاقبة الطلبة الذين حصلوا على درجات مرتفعة في القبلي.",
+          "إلغاء الحاجة إلى تحليل الأخطاء الشائعة في الفصل.",
+          "استبدال الاختبارات الرسمية بنسب تقديرية غير مقاسة.",
+          "قياس مقدار التحسن الفعلي للطلبة مقارنة بمستواهم في الاختبار القبلي."
+        ],
+        correct: 3,
+        feedback: "مكسب التعلم المعياري يقيس الأثر الحقيقي للتدخل التدريسي من خلال مقارنة التحسن الفعلي بين القياس القبلي والبعدي."
+      }
+    ];
+
+    const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'];
+
+    let state = {
+      traineeName: '',
+      currentIndex: 0,
+      selectedOption: null,
+      locked: false,
+      answers: []
+    };
+
+    let resultSentOnce = false;
+    let toastTimer = null;
+
+    // دالة إرسال النتيجة إلى Google Sheets عند إضافة الرابط
+    function sendResultToGoogleSheet(payload) {
+      const statusEl = document.getElementById('sheet-sync-status');
+      if (!GOOGLE_SHEET_URL || !GOOGLE_SHEET_URL.trim()) {
+        if (statusEl) {
+          statusEl.textContent = 'يمكنكِ نسخ الملخص أو طباعته وحفظه كملف PDF.';
+        }
+        return;
+      }
+
+      if (resultSentOnce) return;
+      resultSentOnce = true;
+
+      if (statusEl) {
+        statusEl.textContent = 'جاري إرسال النتيجة إلى جدول Google Sheets...';
+      }
+
+      try {
+        fetch(GOOGLE_SHEET_URL.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        })
+          .then(() => {
+            if (statusEl) {
+              statusEl.textContent = '✓ تم إرسال النتيجة إلى جدول Google Sheets بنجاح.';
+            }
+          })
+          .catch(() => {
+            if (statusEl) {
+              statusEl.textContent = 'تعذر الإرسال التلقائي؛ يمكنكِ نسخ الملخص أو طباعة النتيجة.';
+            }
+          });
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = 'تعذر الإرسال التلقائي؛ يمكنكِ نسخ الملخص أو طباعة النتيجة.';
+        }
+      }
+    }
+
+    // بدء الاختبار
+    function startQuiz() {
+      const nameInput = document.getElementById('trainee-name');
+      const nameError = document.getElementById('name-error');
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        nameError.classList.remove('hidden');
+        nameInput.focus();
+        return;
+      }
+
+      nameError.classList.add('hidden');
+      state.traineeName = name;
+      state.currentIndex = 0;
+      state.answers = [];
+      state.selectedOption = null;
+      state.locked = false;
+      resultSentOnce = false;
+
+      document.getElementById('live-name-badge').textContent = `المتدربة: ${state.traineeName}`;
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // عرض السؤال الحالي
+    function renderQuestion() {
+      const item = QUESTIONS[state.currentIndex];
+      state.selectedOption = null;
+      state.locked = false;
+
+      document.getElementById('question-counter').textContent = `السؤال ${state.currentIndex + 1} من ${QUESTIONS.length}`;
+      const progressPct = ((state.currentIndex + 1) / QUESTIONS.length) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${progressPct}%`;
+      document.getElementById('question-text').textContent = item.q;
+
+      const optionsBox = document.getElementById('options-container');
+      optionsBox.innerHTML = item.options.map((opt, idx) => `
+        <button
+          type="button"
+          id="opt-${idx}"
+          onclick="selectOption(${idx})"
+          class="option-card w-full text-right p-4 rounded-2xl bg-white/5 border border-white/15 flex items-center gap-3.5 text-sm sm:text-base font-bold text-slate-100 cursor-pointer"
+        >
+          <span class="opt-letter w-8 h-8 rounded-xl bg-white/10 text-cyan-300 font-cairo font-black flex items-center justify-center shrink-0">
+            ${ARABIC_LETTERS[idx]}
+          </span>
+          <span class="leading-relaxed">${opt}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('feedback-box').classList.add('hidden');
+      const confirmBtn = document.getElementById('confirm-btn');
+      confirmBtn.classList.remove('hidden');
+      confirmBtn.disabled = true;
+
+      document.getElementById('next-btn').classList.add('hidden');
+    }
+
+    // تحديد خيار
+    function selectOption(idx) {
+      if (state.locked) return;
+      state.selectedOption = idx;
+
+      QUESTIONS[state.currentIndex].options.forEach((_, i) => {
+        const btn = document.getElementById(`opt-${i}`);
+        if (i === idx) {
+          btn.classList.add('border-cyan-400', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+          btn.classList.remove('border-white/15', 'bg-white/5');
+        } else {
+          btn.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+          btn.classList.add('border-white/15', 'bg-white/5');
+        }
+      });
+
+      document.getElementById('confirm-btn').disabled = false;
+    }
+
+    // اعتماد الإجابة وعرض التغذية الراجعة
+    function confirmAnswer() {
+      if (state.locked || state.selectedOption === null) return;
+      state.locked = true;
+
+      const item = QUESTIONS[state.currentIndex];
+      const isCorrect = state.selectedOption === item.correct;
+      state.answers.push({
+        selected: state.selectedOption,
+        isCorrect: isCorrect
+      });
+
+      item.options.forEach((_, i) => {
+        const btn = document.getElementById(`opt-${i}`);
+        btn.disabled = true;
+        btn.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40', 'border-white/15', 'bg-white/5', 'cursor-pointer');
+
+        if (i === item.correct) {
+          btn.classList.add('bg-emerald-500/25', 'border-emerald-400', 'text-emerald-100');
+          btn.querySelector('.opt-letter').classList.add('bg-emerald-500', 'text-slate-950');
+        } else if (i === state.selectedOption && !isCorrect) {
+          btn.classList.add('bg-rose-500/25', 'border-rose-400', 'text-rose-100');
+          btn.querySelector('.opt-letter').classList.add('bg-rose-500', 'text-white');
+        } else {
+          btn.classList.add('bg-white/5', 'border-white/10', 'opacity-50');
+        }
+      });
+
+      const fbBox = document.getElementById('feedback-box');
+      const fbTitle = document.getElementById('feedback-title');
+      const fbText = document.getElementById('feedback-text');
+      fbBox.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-400/40', 'bg-rose-500/15', 'border-rose-400/40');
+
+      if (isCorrect) {
+        fbBox.classList.add('bg-emerald-500/15', 'border-emerald-400/40');
+        fbTitle.className = 'font-cairo font-extrabold text-base text-emerald-300';
+        fbTitle.textContent = '✓ إجابة صحيحة — أحسنتِ!';
+      } else {
+        fbBox.classList.add('bg-rose-500/15', 'border-rose-400/40');
+        fbTitle.className = 'font-cairo font-extrabold text-base text-rose-300';
+        fbTitle.textContent = `✕ إجابة غير دقيقة — الصواب هو (${ARABIC_LETTERS[item.correct]})`;
+      }
+      fbText.textContent = item.feedback;
+
+      document.getElementById('confirm-btn').classList.add('hidden');
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.classList.remove('hidden');
+      document.getElementById('next-btn-text').textContent =
+        state.currentIndex === QUESTIONS.length - 1 ? 'عرض النتيجة النهائية' : 'السؤال التالي';
+    }
+
+    // الانتقال للسؤال التالي أو شاشة النتائج
+    function nextQuestion() {
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    // عرض شاشة النتائج النهائية
+    function showResults() {
+      const correctCount = state.answers.filter(a => a.isCorrect).length;
+      const total = QUESTIONS.length;
+      const percent = Math.round((correctCount / total) * 100);
+
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+
+      document.getElementById('result-name').textContent = state.traineeName;
+      document.getElementById('result-score').textContent = `${correctCount} / ${total}`;
+      document.getElementById('result-percent').textContent = `${percent}%`;
+
+      const motTitle = document.getElementById('result-motivation-title');
+      const motText = document.getElementById('result-motivation-text');
+
+      if (percent >= 80) {
+        motTitle.textContent = 'استعداد متميز ومعرفة رقمية قوية! 🌟';
+        motText.textContent = 'هذه النتيجة مرجع للقياس القبلي قبل الورشة؛ وستضيف لكِ التطبيقات العملية عمقاً أكبر في هندسة الأوامر وبناء الوكلاء وقياس الأثر.';
+      } else if (percent >= 50) {
+        motTitle.textContent = 'بداية رائعة ومبشرة بالتميز! ✨';
+        motText.textContent = 'هذه النتيجة مرجع للقياس القبلي قبل بدء الورشة وليست تقييماً لأدائك؛ سنبني على خبرتكِ لنصل معاً إلى إتقان كامل للأدوات.';
+      } else {
+        motTitle.textContent = 'أهلاً بكِ في رحلة الاكتشاف والتعلم! 🚀';
+        motText.textContent = 'هذا الاختبار القبلي لا يقيمك، بل يرسم نقطة البداية قبل الورشة التدريبية؛ ستلاحظين الفرق الواضح بعد التطبيق العملي في الاختبار البعدي.';
+      }
+
+      const detailsText = state.answers
+        .map((a, i) => `س${i + 1}:${ARABIC_LETTERS[a.selected]}(${a.isCorrect ? 'صح' : 'خطأ'})`)
+        .join(' | ');
+
+      sendResultToGoogleSheet({
+        name: state.traineeName,
+        score: `${correctCount} / ${total}`,
+        percentage: percent,
+        timestamp: new Date().toLocaleString('ar-SA'),
+        details: detailsText
+      });
+
+      const reviewList = document.getElementById('review-list');
+      reviewList.innerHTML = QUESTIONS.map((item, idx) => {
+        const ans = state.answers[idx];
+        const statusClass = ans.isCorrect
+          ? 'border-emerald-400/40 bg-emerald-500/10'
+          : 'border-rose-400/40 bg-rose-500/10';
+        const statusLabel = ans.isCorrect
+          ? '<span class="text-emerald-300 font-extrabold">✓ صحيحة</span>'
+          : '<span class="text-rose-300 font-extrabold">✕ خاطئة</span>';
+
+        return `
+          <div class="review-item p-4 rounded-2xl border ${statusClass} space-y-1.5 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-cairo font-extrabold text-white print-dark">${item.q}</div>
+              ${statusLabel}
+            </div>
+            <div class="text-slate-200 print-muted">
+              <strong class="text-cyan-300 print-dark">الإجابة الصحيحة (${ARABIC_LETTERS[item.correct]}):</strong> ${item.options[item.correct]}
+            </div>
+            ${!ans.isCorrect ? `<div class="text-rose-200 print-muted"><strong>اختيارك (${ARABIC_LETTERS[ans.selected]}):</strong> ${item.options[ans.selected]}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // نسخ ملخص النتيجة باستخدام execCommand لضمان التوافق
+    function copySummary() {
+      const correctCount = state.answers.filter(a => a.isCorrect).length;
+      const percent = Math.round((correctCount / QUESTIONS.length) * 100);
+      const summaryText = [
+        'ملخص نتيجة الاختبار القبلي',
+        'ورشة: التأسيس وهندسة الأوامر وتوظيف وكلاء Microsoft Copilot وقياس الأثر',
+        'إعداد وتقديم: الأستاذة ندى العتيق',
+        'الموعد: الأربعاء 23 ديسمبر | 11:15 ص - 12:15 م | مصادر التعلم – الدور الأرضي',
+        '--------------------------------',
+        `اسم المتدربة: ${state.traineeName}`,
+        `الدرجة: ${correctCount} / ${QUESTIONS.length}`,
+        `النسبة المئوية: ${percent}%`,
+        'ملاحظة: هذه النتيجة مرجع للقياس القبلي قبل بدء الورشة.'
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = summaryText;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ ملخص النتيجة إلى الحافظة');
+      } catch (e) {
+        showToast('تعذر النسخ التلقائي');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // إعادة الاختبار
+    function restartQuiz() {
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('trainee-name').value = state.traineeName;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // وضع ملء الشاشة
+    function toggleFullscreen() {
+      const lbl = document.getElementById('fullscreen-label');
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen()
+            .then(() => { lbl.textContent = 'إنهاء الملء'; })
+            .catch(() => {
+              document.body.classList.add('expanded-fullscreen');
+              lbl.textContent = 'إنهاء العرض';
+              showToast('تم تفعيل العرض الموسع — يمكنكِ الضغط على F11 لملء الشاشة بالكامل');
+            });
+        } else {
+          document.body.classList.add('expanded-fullscreen');
+          lbl.textContent = 'إنهاء العرض';
+          showToast('يمكنكِ الضغط على F11 في لوحة المفاتيح لوضع ملء الشاشة');
+        }
+      } else {
+        document.exitFullscreen().catch(() => {});
+        document.body.classList.remove('expanded-fullscreen');
+        lbl.textContent = 'ملء الشاشة';
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const lbl = document.getElementById('fullscreen-label');
+      lbl.textContent = document.fullscreenElement ? 'إنهاء الملء' : 'ملء الشاشة';
+    });
+
+    // إشعار Toast
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.remove('opacity-0', 'translate-y-3');
+      }, 10);
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
