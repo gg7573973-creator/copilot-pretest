@@ -717,7 +717,23 @@
 
       const motTitle = document.getElementById('result-motivation-title');
       const motText = document.getElementById('result-motivation-text');
-
+const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzyfdq3OGcq3UacEgb8FLIz8_AFDoHUUVlZCWiE-jGln8XsVAGmVpc6tAzrf-PLnHHqmw/exec";
+if (!state.sentToSheet) {
+  state.sentToSheet = true;
+  fetch(SHEET_WEBHOOK_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      traineeName: state.traineeName,
+      score: correctCount,
+      total: total,
+      percent: percent,
+      workshop: "Microsoft Copilot",
+      date: "2026-12-23"
+    })
+  }).catch(() => {});
+}
       if (percent >= 80) {
         motTitle.textContent = 'استعداد متميز ومعرفة رقمية قوية! 🌟';
         motText.textContent = 'هذه النتيجة مرجع للقياس القبلي قبل الورشة؛ وستضيف لكِ التطبيقات العملية عمقاً أكبر في هندسة الأوامر وبناء الوكلاء وقياس الأثر.';
